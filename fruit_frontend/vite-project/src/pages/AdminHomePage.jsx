@@ -1,6 +1,9 @@
 // src/pages/AdminHomePage.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { fetchProducts } from "../api/product";
+import { fetchAllOrders, fetchRevenueStats } from "../api/order";
+import { fetchUsers } from "../api/user";
 
 // CSS hiện đại với gradient tinh tế và hiệu ứng mượt mà
 const adminHomeStyles = `
@@ -732,7 +735,7 @@ function AdminHomePage({ onLogout }) {
 
   const navigate = useNavigate();
 
-  // Mock data for statistics
+  // Statistics data
   const [stats, setStats] = useState({
     totalProducts: 0,
     totalOrders: 0,
@@ -740,8 +743,97 @@ function AdminHomePage({ onLogout }) {
     activeUsers: 0
   });
 
-  // Thêm state cho loading animation
+  // Loading state
   const [isLoading, setIsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+
+  // Load statistics from APIs
+  const loadStatistics = async () => {
+    setIsLoading(true);
+    setStatsError("");
+
+    try {
+      // Load all statistics in parallel
+      const [productsRes, ordersRes, revenueRes, usersRes] = await Promise.allSettled([
+        fetchProducts(),
+        fetchAllOrders({ page_size: 1 }), // Chỉ cần total count
+        fetchRevenueStats(), // Lấy tổng doanh thu
+        fetchUsers(),
+      ]);
+
+      // Process products
+      let totalProducts = 0;
+      if (productsRes.status === "fulfilled") {
+        const payload = productsRes.value.data?.data ?? productsRes.value.data;
+        const products = Array.isArray(payload) ? payload : payload.items ?? [];
+        totalProducts = products.length;
+      }
+
+      // Process orders
+      let totalOrders = 0;
+      if (ordersRes.status === "fulfilled") {
+        const payload = ordersRes.value.data?.data ?? ordersRes.value.data;
+        totalOrders = payload?.total ?? 0;
+      }
+
+      // Process revenue
+      let totalRevenue = 0;
+      if (revenueRes.status === "fulfilled") {
+        try {
+          // Response structure from apiGet: { status: "success", message: "...", data: { total_revenue: ..., by_date: [...] } }
+          const res = revenueRes.value;
+          // apiGet trả về response object, có thể có structure: { status, message, data } hoặc trực tiếp là data
+          const payload = res.data?.data ?? res.data ?? res;
+          
+          // total_revenue có thể là Decimal từ Django (string hoặc number), cần convert
+          const revenueValue = payload?.total_revenue;
+          
+          if (revenueValue !== null && revenueValue !== undefined) {
+            totalRevenue = typeof revenueValue === 'string' 
+              ? parseFloat(revenueValue) 
+              : Number(revenueValue);
+            
+            // Đảm bảo không phải NaN
+            if (isNaN(totalRevenue)) {
+              totalRevenue = 0;
+            }
+          }
+        } catch (err) {
+          console.error("Error processing revenue data:", err);
+          totalRevenue = 0;
+        }
+      } else {
+        console.error("Revenue API failed:", revenueRes.reason);
+      }
+
+      // Process users
+      let activeUsers = 0;
+      if (usersRes.status === "fulfilled") {
+        const payload = usersRes.value.data?.data ?? usersRes.value.data;
+        const users = Array.isArray(payload) ? payload : [];
+        activeUsers = users.length;
+      }
+
+      setStats({
+        totalProducts,
+        totalOrders,
+        totalRevenue,
+        activeUsers,
+      });
+    } catch (err) {
+      console.error("Error loading statistics:", err);
+      setStatsError("Không thể tải thống kê. Vui lòng thử lại sau.");
+      // Set default values on error
+      setStats({
+        totalProducts: 0,
+        totalOrders: 0,
+        totalRevenue: 0,
+        activeUsers: 0,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) {
@@ -750,18 +842,11 @@ function AdminHomePage({ onLogout }) {
     }
     if (user.role !== "admin") {
       navigate("/user", { replace: true });
+      return;
     }
 
-    // Simulate loading stats
-    setTimeout(() => {
-      setStats({
-        totalProducts: 156,
-        totalOrders: 892,
-        totalRevenue: 124500000,
-        activeUsers: 42
-      });
-      setIsLoading(false);
-    }, 800);
+    // Load real statistics
+    loadStatistics();
   }, [user, navigate]);
 
   if (!user || user.role !== "admin") {
@@ -872,6 +957,23 @@ function AdminHomePage({ onLogout }) {
           <span className="admin-stat-label">Người dùng</span>
         </div>
       </div>
+
+      {/* Error message if stats fail to load */}
+      {statsError && (
+        <div style={{
+          maxWidth: '1200px',
+          margin: '0 auto 20px',
+          padding: '12px 20px',
+          background: 'rgba(239, 68, 68, 0.1)',
+          border: '1px solid rgba(239, 68, 68, 0.3)',
+          borderRadius: '12px',
+          color: '#ef4444',
+          fontSize: '14px',
+          textAlign: 'center'
+        }}>
+          ⚠️ {statsError}
+        </div>
+      )}
 
       {/* DASHBOARD GRID */}
       <div className="dashboard-grid">

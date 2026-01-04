@@ -22,13 +22,14 @@ export const fetchOrdersByEmployee = (employeeId, filters = {}) => {
 
 
 // Thống kê doanh thu (FN-16)
-export const fetchRevenueStats = (filters = {}) =>
-  apiGet("/api/orders/stats/revenue/", {
-    params: {
-      date_from: filters.date_from || undefined,
-      date_to: filters.date_to || undefined,
-    },
-  });
+export const fetchRevenueStats = (filters = {}) => {
+  const params = {};
+  
+  if (filters.date_from) params.date_from = filters.date_from;
+  if (filters.date_to) params.date_to = filters.date_to;
+  
+  return apiGet("/api/orders/stats/revenue/", { params });
+};
 
 // THỐNG KÊ SẢN PHẨM BÁN CHẠY (FN-17)
 export function fetchTopProductsStats(params = {}) {
@@ -36,3 +37,17 @@ export function fetchTopProductsStats(params = {}) {
     params,
   });
 }
+
+// Lấy tất cả đơn hàng (không filter) - dùng để đếm tổng số đơn
+export const fetchAllOrders = (filters = {}) => {
+  const params = {
+    page: filters.page ?? 1,
+    page_size: filters.page_size ?? 1000, // Lấy nhiều để đếm tổng
+  };
+
+  if (filters.status) params.status = filters.status;
+  if (filters.date_from) params.date_from = filters.date_from;
+  if (filters.date_to) params.date_to = filters.date_to;
+
+  return apiGet("/api/orders/", { params });
+};

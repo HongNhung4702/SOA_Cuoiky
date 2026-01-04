@@ -38,7 +38,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="D:\dung_soa\ProductManagement\library_env"
+VIRTUAL_ENV="C:\SOA_Cuoiky\SOA_fruit_system\library_env"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"

@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set VIRTUAL_ENV=D:\dung_soa\ProductManagement\library_env
+set VIRTUAL_ENV=C:\SOA_Cuoiky\SOA_fruit_system\library_env
 
 if not defined PROMPT set PROMPT=$P$G
 

@@ -5,7 +5,14 @@ const API_BASE_URL = "http://127.0.0.1:8000";
 function buildUrl(path, params) {
   let url = `${API_BASE_URL}${path}`;
   if (params && typeof params === "object") {
-    const qs = new URLSearchParams(params).toString();
+    // Loại bỏ các params có giá trị undefined, null, hoặc empty string
+    const cleanParams = {};
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        cleanParams[key] = value;
+      }
+    }
+    const qs = new URLSearchParams(cleanParams).toString();
     if (qs) url += `?${qs}`;
   }
   return url;

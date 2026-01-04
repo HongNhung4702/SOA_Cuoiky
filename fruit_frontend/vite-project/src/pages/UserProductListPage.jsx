@@ -1,7 +1,7 @@
 // src/pages/UserProductListPage.jsx
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { fetchProducts, getInventoryByProduct } from "../api/product";
+import { useNavigate, useLocation } from "react-router-dom";
+import { fetchProducts, getInventoryByProduct, fetchProductById } from "../api/product";
 import { createOrder, fetchOrdersByEmployee } from "../api/order";
 
 // CSS nhúng trực tiếp – được tối ưu và làm đẹp hơn
@@ -754,20 +754,50 @@ const productStyles = `
 .form-label.optional::after {
   content: " (không bắt buộc)";
   font-weight: 400;
-  color: var(--text-secondary);
-  opacity: 0.7;
+  color: #fff;
+  opacity: 1;
 }
+
 
 .form-input {
   width: 100%;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  border: 2px solid rgba(226, 232, 240, 0.5);
+  border: 2px solid #e5e7eb;
   font-size: 15px;
   transition: all 0.3s ease;
-  background: rgba(248, 250, 252, 0.6);
-  color: var(--text-primary);
-  backdrop-filter: blur(10px);
+  background: #fff;
+  color: #222;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(102,126,234,0.03);
+}
+
+.form-input::placeholder {
+  color: #888;
+  opacity: 0.7;
+  font-weight: 400;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #667eea;
+  background: #f4f6fa;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.10);
+}
+
+.form-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 8px;
+  display: block;
+  opacity: 1;
+}
+
+.form-label.optional {
+  font-weight: 500;
+  color: #fff;
+  opacity: 0.86;
 }
 
 .form-input:focus {
@@ -777,10 +807,14 @@ const productStyles = `
   background: rgba(248, 250, 252, 0.8);
 }
 
-.form-input:disabled {
-  opacity: 0.6;
+.form-input:disabled, .form-input[readonly] {
+  opacity: 1 !important;
   cursor: not-allowed;
-  background: rgba(226, 232, 240, 0.3);
+  background: #ebeef2 !important;
+  color: #222 !important;
+  font-weight: 600 !important;
+  border-color: #e5e7eb;
+  box-shadow: none;
 }
 
 .form-row {
@@ -790,9 +824,10 @@ const productStyles = `
 
 .form-hint {
   font-size: 13px;
-  color: var(--text-secondary);
+  color: #fff;
   margin-top: 6px;
-  opacity: 0.7;
+  opacity: 0.98;
+  font-weight: 500;
 }
 
 /* ===== BUTTONS ===== */
@@ -861,7 +896,7 @@ const productStyles = `
 
 /* ===== ORDER HISTORY ===== */
 .order-history-list {
-  max-height: 400px;
+  max-height: 600px;
   overflow-y: auto;
   padding-right: 8px;
 }
@@ -885,7 +920,7 @@ const productStyles = `
   backdrop-filter: blur(10px);
   border-radius: var(--radius-md);
   padding: 20px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   border: 1px solid rgba(226, 232, 240, 0.5);
   transition: all 0.3s ease;
 }
@@ -942,6 +977,109 @@ const productStyles = `
   font-size: 14px;
   color: var(--text-secondary);
   opacity: 0.8;
+  margin-bottom: 12px;
+}
+
+.order-history-item__customer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(226, 232, 240, 0.3);
+}
+
+.order-history-item__customer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.order-history-item__customer-info strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.order-history-item__notes {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(248, 250, 252, 0.6);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.order-history-item__items {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(226, 232, 240, 0.3);
+}
+
+.order-history-item__items-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.order-item-detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 12px;
+  background: rgba(248, 250, 252, 0.5);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--primary-color);
+}
+
+.order-item-detail:last-child {
+  margin-bottom: 0;
+}
+
+.order-item-detail__info {
+  flex: 1;
+}
+
+.order-item-detail__name {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.order-item-detail__category {
+  font-size: 12px;
+  color: var(--text-secondary);
+  opacity: 0.7;
+  margin-bottom: 6px;
+}
+
+.order-item-detail__quantity {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.order-item-detail__prices {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item-detail__unit-price {
+  font-size: 12px;
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.order-item-detail__line-total {
+  font-weight: 700;
+  color: var(--primary-color);
+  font-size: 15px;
 }
 
 /* ===== RESPONSIVE ===== */
@@ -1038,6 +1176,7 @@ function UserProductListPage() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
 
   // state cho modal tạo đơn hàng
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -1190,7 +1329,38 @@ function UserProductListPage() {
       const orders = Array.isArray(payload)
         ? payload
         : payload.items ?? [];
-      setOrderHistory(orders);
+      
+      // Enrich orders with product details for each item
+      const enrichedOrders = await Promise.all(
+        orders.map(async (order) => {
+          if (order.items && Array.isArray(order.items)) {
+            const enrichedItems = await Promise.all(
+              order.items.map(async (item) => {
+                try {
+                  const productRes = await fetchProductById(item.product_id);
+                  const product = productRes.data?.data ?? productRes.data;
+                  return {
+                    ...item,
+                    product_name: product?.name || `Sản phẩm #${item.product_id}`,
+                    product_category: product?.category_name || product?.category || "N/A",
+                  };
+                } catch (err) {
+                  console.warn(`Could not fetch product ${item.product_id}:`, err);
+                  return {
+                    ...item,
+                    product_name: `Sản phẩm #${item.product_id}`,
+                    product_category: "N/A",
+                  };
+                }
+              })
+            );
+            return { ...order, items: enrichedItems };
+          }
+          return order;
+        })
+      );
+      
+      setOrderHistory(enrichedOrders);
     } catch (err) {
       setHistoryError(
         err.message || "Không tải được lịch sử đơn hàng của bạn"
@@ -1207,7 +1377,22 @@ function UserProductListPage() {
 
   const handleCloseHistory = () => {
     setShowHistory(false);
+    // Clear location state when closing modal
+    if (location.state?.openHistory) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
   };
+
+  // Auto-open history modal if navigated from UserHomePage with state
+  useEffect(() => {
+    if (location.state?.openHistory && user) {
+      setShowHistory(true);
+      loadOrderHistory();
+      // Clear the state to prevent reopening on re-render
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state, user, navigate]);
 
   if (!user || user.role === "admin") return null;
 
@@ -1471,7 +1656,7 @@ function UserProductListPage() {
       {/* Modal lịch sử đơn hàng */}
       {showHistory && (
         <div className="modal-backdrop">
-          <div className="modal-card" style={{ maxWidth: '600px' }}>
+          <div className="modal-card" style={{ maxWidth: '800px' }}>
             <div className="modal-header">
               <h3>📋 Lịch sử đơn hàng</h3>
               <button
@@ -1531,14 +1716,73 @@ function UserProductListPage() {
                         </div>
                         <div className="order-history-item__meta">
                           <span>
-                            {o.order_date
+                            📅 {o.order_date
                               ? new Date(o.order_date).toLocaleString("vi-VN")
                               : "Chưa có ngày"}
                           </span>
-                          <span style={{ fontWeight: '600', color: '#f97316' }}>
-                            {Number(o.total_amount || 0).toLocaleString("vi-VN")} đ
+                          <span style={{ fontWeight: '700', color: '#f97316', fontSize: '16px' }}>
+                            💰 {Number(o.total_amount || 0).toLocaleString("vi-VN")} đ
                           </span>
                         </div>
+
+                        {/* Customer Information */}
+                        {(o.customer_name || o.customer_phone) && (
+                          <div className="order-history-item__customer">
+                            <div className="order-history-item__customer-info">
+                              {o.customer_name && (
+                                <div>
+                                  <strong>👤 Khách hàng:</strong> {o.customer_name}
+                                </div>
+                              )}
+                              {o.customer_phone && (
+                                <div>
+                                  <strong>📞 SĐT:</strong> {o.customer_phone}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Notes */}
+                        {o.notes && (
+                          <div className="order-history-item__notes">
+                            <strong>📝 Ghi chú:</strong> {o.notes}
+                          </div>
+                        )}
+
+                        {/* Order Items */}
+                        {o.items && Array.isArray(o.items) && o.items.length > 0 && (
+                          <div className="order-history-item__items">
+                            <div className="order-history-item__items-title">
+                              🛒 Chi tiết sản phẩm ({o.items.length} {o.items.length === 1 ? 'sản phẩm' : 'sản phẩm'})
+                            </div>
+                            {o.items.map((item, idx) => (
+                              <div className="order-item-detail" key={item.id || idx}>
+                                <div className="order-item-detail__info">
+                                  <div className="order-item-detail__name">
+                                    {item.product_name || `Sản phẩm #${item.product_id}`}
+                                  </div>
+                                  {item.product_category && (
+                                    <div className="order-item-detail__category">
+                                      {item.product_category}
+                                    </div>
+                                  )}
+                                  <div className="order-item-detail__quantity">
+                                    Số lượng: <strong>{Number(item.quantity || 0).toLocaleString("vi-VN")}</strong>
+                                  </div>
+                                </div>
+                                <div className="order-item-detail__prices">
+                                  <div className="order-item-detail__unit-price">
+                                    {Number(item.unit_price || 0).toLocaleString("vi-VN")} đ/đơn vị
+                                  </div>
+                                  <div className="order-item-detail__line-total">
+                                    {Number(item.line_total || 0).toLocaleString("vi-VN")} đ
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

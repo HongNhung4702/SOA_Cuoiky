@@ -958,9 +958,8 @@ function UserHomePage({ onLogout }) {
           </ul>
           <div className="dashboard-card-action">
             <button className="dashboard-card-btn" onClick={() => {
-              // In real app, this would open order history modal
-              const event = new Event('openHistory');
-              window.dispatchEvent(event);
+              // Navigate to products page and open history modal
+              navigate('/user/products', { state: { openHistory: true } });
             }}>
               <span>📋</span> Xem lịch sử
             </button>
@@ -996,8 +995,8 @@ function UserHomePage({ onLogout }) {
           <span>🛒</span> Tạo Đơn Hàng Mới
         </button>
         <button className="btn-action secondary" onClick={() => {
-          const event = new Event('openHistory');
-          window.dispatchEvent(event);
+          // Navigate to products page and open history modal
+          navigate('/user/products', { state: { openHistory: true } });
         }}>
           <span>📊</span> Xem Doanh Thu Cá Nhân
         </button>
